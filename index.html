@@ -225,7 +225,7 @@ table.plain input,table.plain select{width:100%;min-width:70px;padding:6px 8px;b
 .opt span{font-size:12px;color:var(--muted)}
 .opt:has(input:checked){border-color:var(--accent);background:var(--accent-soft)}
 .opt:has(input:focus-visible){outline:2px solid var(--accent);outline-offset:2px}
-body.setup #nav,body.setup #summary,body.setup #newBtn,body.setup .topbar{display:none}
+body.setup #nav,body.setup #summary,body.setup #newBtn,body.setup .topbar,body.setup .side-foot{display:none}
 body.setup .app{display:block}
 body.setup .side{position:static;height:auto;flex-direction:row;border-right:0;border-bottom:1px solid var(--line);padding:12px 20px}
 .wizard{max-width:760px;margin:12px auto;padding:0 20px}
@@ -287,12 +287,16 @@ table.dense th{padding:10px 12px;white-space:nowrap}
 table.dense td{padding:10px 12px;white-space:nowrap}
 table.dense td.wrap{white-space:normal;min-width:180px}
 .stg{display:inline-flex;align-items:center;gap:6px}
+.side-foot{margin-top:auto;display:flex;flex-direction:column;gap:6px;padding:10px 4px 0;border-top:1px solid var(--line)}
+.side-foot .small{margin:0}
+#resetBtn{width:100%}
 .settings textarea{width:100%;padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);min-height:60px;resize:vertical}
 @media (max-width:860px){
 .app{display:block}
 .side{position:sticky;top:0;z-index:7;height:auto;flex-direction:row;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 14px;border-right:0;border-bottom:1px solid var(--line);overflow:visible}
 #newBtn{order:2;margin-left:auto}
 #nav{order:3;flex:1 0 100%;flex-direction:row;overflow-x:auto;gap:4px}
+.side-foot{display:none}
 #nav button{width:auto;white-space:nowrap;padding:8px 10px}
 .topbar{position:static;padding:10px 14px 4px}.topbar h2{display:none}.gsearch{max-width:none;margin-left:0}
 .dash{grid-template-columns:1fr;padding:4px 14px}
@@ -314,6 +318,7 @@ table.dense td.wrap{white-space:normal;min-width:180px}
       <button type="button" data-view="clients"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><path d="M16 4.6a3.5 3.5 0 010 6.8M18.5 14.4c1.8.8 3 2.7 3 5.6"/></svg><span>Clients</span></button>
       <button type="button" data-view="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span>Workflow</span></button>
     </nav>
+    <div class="side-foot"><button type="button" class="btn ghost sm" id="resetBtn" data-act="restart-setup">Set up again</button><p class="small">Asks what your business does and rebuilds the workflow. Your deals stay.</p></div>
   </aside>
   <div class="content">
     <header class="topbar">
@@ -817,7 +822,7 @@ function cardHTML(d){
     '</article>';
 }
 function welcomeHTML(){
-  return '<section class="welcome"><h2>Your pipeline is ready</h2><p>Stages, follow-ups, price list and messages are now set up for <strong>'+esc(C().domain)+'</strong>. Add your first '+esc(low(tm('item')))+', or load a few examples to see the board, follow-ups, calendar and cancellation rules working. You can change every word and rule under Workflow.</p><div class="row"><button type="button" class="btn primary" data-act="new">Add an enquiry</button><button type="button" class="btn" data-act="load-sample">Load example data</button></div></section>';
+  return '<section class="welcome"><h2>Your pipeline is ready</h2><p>Stages, follow-ups, price list and messages are now set up for <strong>'+esc(C().domain)+'</strong>. Add your first '+esc(low(tm('item')))+', or load a few examples to see the board, follow-ups, calendar and cancellation rules working. You can change every word and rule under Workflow.</p><div class="row"><button type="button" class="btn primary" data-act="new">Add an enquiry</button><button type="button" class="btn" data-act="load-sample">Load example data</button><button type="button" class="linkish" data-act="rerun-setup">Not your kind of business? Set up again</button></div></section>';
 }
 function boardHTML(){
   if(!state.deals.length)return welcomeHTML();
@@ -1310,6 +1315,7 @@ function toast(msg,kind){
 }
 
 /* ---------- events ---------- */
+function restartSetup(){state.wiz={preset:'',desc:''};state.settings.onboarded=false;saveSettings();state.view='home';main.dataset.v='';closeDrawer();renderAll()}
 function rerenderSettings(){main.innerHTML=settingsHTML();main.dataset.v='settings'}
 function fixDeal(d,list){
   var did=false,stageDone=false;
@@ -1364,7 +1370,11 @@ document.addEventListener('click',function(e){
   else if(act==='cf-del'){c.fields.splice(i,1);saveSettings();rerenderSettings()}
   else if(act==='msg-add'){state.settings.messages.push({id:'m'+uid(),name:'New template',text:'Hi {client}, '});saveSettings();rerenderSettings()}
   else if(act==='msg-del'){if(state.settings.messages.length>1){state.settings.messages.splice(i,1);saveSettings();rerenderSettings()}else toast('Keep at least one template.','warn')}
-  else if(act==='rerun-setup'){state.wiz={preset:'',desc:''};state.settings.onboarded=false;saveSettings();state.view='home';main.dataset.v='';closeDrawer();renderAll()}
+  else if(act==='rerun-setup')restartSetup();
+  else if(act==='restart-setup'){
+    if(a.dataset.armed!=='1'){a.dataset.armed='1';a.textContent='Click again to restart setup';setTimeout(function(){a.dataset.armed='';a.textContent='Set up again'},4000);return}
+    a.dataset.armed='';a.textContent='Set up again';restartSetup();
+  }
   else if(act==='clear-all'){
     if(a.dataset.armed!=='1'){a.dataset.armed='1';a.textContent='Click again to remove every deal';setTimeout(function(){a.dataset.armed='';a.textContent='Clear all deals'},4000);return}
     state.deals.slice().forEach(function(d){removeDeal(d.id)});state.deals=[];closeDrawer();renderAll();toast('All deals removed.');
